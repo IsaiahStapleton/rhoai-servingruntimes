@@ -1,0 +1,89 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  annotations:
+    description: OpenVino Model Serving Definition
+    internal.config.kubernetes.io/previousKinds: Template
+    internal.config.kubernetes.io/previousNames: ovms
+    internal.config.kubernetes.io/previousNamespaces: opendatahub
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["predictive"]'
+    opendatahub.io/modelServingSupport: '["multi"]'
+    platform.opendatahub.io/instance.generation: "3"
+    platform.opendatahub.io/instance.name: default-modelcontroller
+    platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+    platform.opendatahub.io/type: OpenShift AI Self-Managed
+    platform.opendatahub.io/version: 2.25.1
+    tags: ovms,servingruntime
+  creationTimestamp: "2025-10-21T18:28:03Z"
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-model-controller
+    app.opendatahub.io/odh-model-controller: "true"
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/ootb: "true"
+    platform.opendatahub.io/part-of: modelcontroller
+  name: ovms
+  namespace: redhat-ods-applications
+  ownerReferences:
+  - apiVersion: components.platform.opendatahub.io/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ModelController
+    name: default-modelcontroller
+    uid: e94d568a-478f-4a5f-96b9-96459b271844
+  resourceVersion: "2232912121"
+  uid: 7dc00a55-b8f9-4925-9ff0-f0e8c1edce34
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    annotations:
+      opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+      opendatahub.io/runtime-version: v2025.2.1
+      openshift.io/display-name: OpenVINO Model Server
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: ovms
+  spec:
+    builtInAdapter:
+      env:
+      - name: OVMS_FORCE_TARGET_DEVICE
+        value: AUTO
+      memBufferBytes: 134217728
+      modelLoadingTimeoutMillis: 90000
+      runtimeManagementPort: 8888
+      serverType: ovms
+    containers:
+    - args:
+      - --port=8001
+      - --rest_port=8888
+      - --config_path=/models/model_config_list.json
+      - --file_system_poll_wait_seconds=0
+      - --grpc_bind_address=0.0.0.0
+      - --rest_bind_address=0.0.0.0
+      image: registry.redhat.io/rhoai/odh-openvino-model-server-rhel9@sha256:a5c1453deda40218c2b359585a40fb5db61c1f077f8504d9647d1112dfdd6bef
+      name: ovms
+      resources:
+        limits:
+          cpu: "0"
+          memory: 0Gi
+        requests:
+          cpu: "0"
+          memory: 0Gi
+    grpcDataEndpoint: port:8001
+    grpcEndpoint: port:8085
+    multiModel: true
+    protocolVersions:
+    - grpc-v1
+    replicas: 1
+    supportedModelFormats:
+    - autoSelect: true
+      name: openvino_ir
+      version: opset1
+    - autoSelect: true
+      name: onnx
+      version: "1"
+    - autoSelect: true
+      name: tensorflow
+      version: "2"

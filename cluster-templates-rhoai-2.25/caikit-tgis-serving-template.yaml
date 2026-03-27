@@ -1,0 +1,87 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  annotations:
+    description: Caikit is an AI toolkit that enables users to manage models through
+      a set of developer friendly APIs. It provides a consistent format for creating
+      and using AI models against a wide variety of data domains and tasks.
+    internal.config.kubernetes.io/previousKinds: Template
+    internal.config.kubernetes.io/previousNames: caikit-tgis-serving-template
+    internal.config.kubernetes.io/previousNamespaces: opendatahub
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["generative"]'
+    opendatahub.io/modelServingSupport: '["single"]'
+    openshift.io/provider-display-name: Red Hat, Inc.
+    platform.opendatahub.io/instance.generation: "3"
+    platform.opendatahub.io/instance.name: default-modelcontroller
+    platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+    platform.opendatahub.io/type: OpenShift AI Self-Managed
+    platform.opendatahub.io/version: 2.25.1
+    tags: rhods,rhoai,kserve,servingruntime
+    template.openshift.io/documentation-url: https://github.com/opendatahub-io/caikit-tgis-serving
+    template.openshift.io/long-description: This template defines resources needed
+      to deploy caikit-tgis-serving servingruntime with Red Hat Data Science KServe
+      for LLM model
+    template.openshift.io/support-url: https://access.redhat.com
+  creationTimestamp: "2025-10-21T18:28:03Z"
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-model-controller
+    app.opendatahub.io/odh-model-controller: "true"
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/ootb: "true"
+    platform.opendatahub.io/part-of: modelcontroller
+  name: caikit-tgis-serving-template
+  namespace: redhat-ods-applications
+  ownerReferences:
+  - apiVersion: components.platform.opendatahub.io/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ModelController
+    name: default-modelcontroller
+    uid: e94d568a-478f-4a5f-96b9-96459b271844
+  resourceVersion: "2232912127"
+  uid: 89e46b1a-f590-47df-85c8-e64fd43d8f7c
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    annotations:
+      opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+      openshift.io/display-name: Caikit TGIS ServingRuntime for KServe
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: caikit-tgis-runtime
+  spec:
+    annotations:
+      opendatahub.io/kserve-runtime: tgis
+      prometheus.io/path: /metrics
+      prometheus.io/port: "3000"
+    containers:
+    - args:
+      - --model-name=/mnt/models/artifacts/
+      command:
+      - text-generation-launcher
+      env:
+      - name: HF_HOME
+        value: /tmp/hf_home
+      image: quay.io/modh/text-generation-inference@sha256:8419f73485c75b4eb0095d31879cc1a94e2be38a0ece08bc7923cef9cdd9444a
+      name: kserve-container
+    - env:
+      - name: RUNTIME_LOCAL_MODELS_DIR
+        value: /mnt/models
+      - name: HF_HOME
+        value: /tmp/hf_home
+      - name: RUNTIME_GRPC_ENABLED
+        value: "false"
+      - name: RUNTIME_HTTP_ENABLED
+        value: "true"
+      image: registry.redhat.io/rhoai/odh-caikit-tgis-serving-rhel9@sha256:fa56b43bd295ad77185e385735165bd4af1b8e2f78e2ee2498cacebcb00fab9c
+      name: transformer-container
+      ports:
+      - containerPort: 8080
+        protocol: TCP
+    multiModel: false
+    supportedModelFormats:
+    - autoSelect: true
+      name: caikit

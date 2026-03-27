@@ -1,0 +1,104 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  annotations:
+    description: Caikit is an AI toolkit that enables users to manage models through
+      a set of developer friendly APIs. It provides a consistent format for creating
+      and using AI models against a wide variety of data domains and tasks.
+    internal.config.kubernetes.io/previousKinds: Template
+    internal.config.kubernetes.io/previousNames: caikit-standalone-serving-template
+    internal.config.kubernetes.io/previousNamespaces: opendatahub
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["predictive"]'
+    opendatahub.io/modelServingSupport: '["single"]'
+    openshift.io/provider-display-name: Red Hat, Inc.
+    platform.opendatahub.io/instance.generation: "3"
+    platform.opendatahub.io/instance.name: default-modelcontroller
+    platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+    platform.opendatahub.io/type: OpenShift AI Self-Managed
+    platform.opendatahub.io/version: 2.25.1
+    tags: rhods,rhoai,kserve,servingruntime
+    template.openshift.io/documentation-url: https://github.com/opendatahub-io/caikit-nlp
+    template.openshift.io/long-description: This template defines resources needed
+      to deploy caikit-standalone-serving servingruntime with Red Hat Data Science
+      KServe for LLM model
+    template.openshift.io/support-url: https://access.redhat.com
+  creationTimestamp: "2025-10-21T18:28:05Z"
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-model-controller
+    app.opendatahub.io/odh-model-controller: "true"
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/ootb: "true"
+    platform.opendatahub.io/part-of: modelcontroller
+  name: caikit-standalone-serving-template
+  namespace: redhat-ods-applications
+  ownerReferences:
+  - apiVersion: components.platform.opendatahub.io/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ModelController
+    name: default-modelcontroller
+    uid: e94d568a-478f-4a5f-96b9-96459b271844
+  resourceVersion: "2232912365"
+  uid: 0cc6672c-6311-4cb4-a2db-240b748c12b9
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    annotations:
+      opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+      openshift.io/display-name: Caikit Standalone ServingRuntime for KServe
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: caikit-standalone-runtime
+  spec:
+    annotations:
+      opendatahub.io/kserve-runtime: caikit
+      prometheus.io/path: /metrics
+      prometheus.io/port: "8086"
+    containers:
+    - command:
+      - python
+      - -m
+      - caikit.runtime
+      env:
+      - name: RUNTIME_LOCAL_MODELS_DIR
+        value: /mnt/models
+      - name: HF_HOME
+        value: /tmp/hf_home
+      - name: RUNTIME_GRPC_ENABLED
+        value: "false"
+      - name: RUNTIME_HTTP_ENABLED
+        value: "true"
+      image: registry.redhat.io/rhoai/odh-caikit-nlp-rhel9@sha256:827d152943483ede35dd03de3e6c915dbcf2320b521d5771d2af00a38fed5fe2
+      livenessProbe:
+        exec:
+          command:
+          - python
+          - -m
+          - caikit_health_probe
+          - liveness
+        initialDelaySeconds: 5
+      name: kserve-container
+      ports:
+      - containerPort: 8080
+        protocol: TCP
+      readinessProbe:
+        exec:
+          command:
+          - python
+          - -m
+          - caikit_health_probe
+          - readiness
+        initialDelaySeconds: 5
+      startupProbe:
+        failureThreshold: 24
+        httpGet:
+          path: /health
+          port: 8080
+        periodSeconds: 30
+    multiModel: false
+    supportedModelFormats:
+    - autoSelect: true
+      name: caikit

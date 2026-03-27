@@ -1,0 +1,1606 @@
+apiVersion: v1
+items:
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: Caikit is an AI toolkit that enables users to manage models through
+        a set of developer friendly APIs. It provides a consistent format for creating
+        and using AI models against a wide variety of data domains and tasks.
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: caikit-standalone-serving-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["predictive"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime
+      template.openshift.io/documentation-url: https://github.com/opendatahub-io/caikit-nlp
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy caikit-standalone-serving servingruntime with Red Hat Data Science
+        KServe for LLM model
+      template.openshift.io/support-url: https://access.redhat.com
+    creationTimestamp: "2025-10-21T18:28:05Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: caikit-standalone-serving-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912365"
+    uid: 0cc6672c-6311-4cb4-a2db-240b748c12b9
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        openshift.io/display-name: Caikit Standalone ServingRuntime for KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: caikit-standalone-runtime
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: caikit
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8086"
+      containers:
+      - command:
+        - python
+        - -m
+        - caikit.runtime
+        env:
+        - name: RUNTIME_LOCAL_MODELS_DIR
+          value: /mnt/models
+        - name: HF_HOME
+          value: /tmp/hf_home
+        - name: RUNTIME_GRPC_ENABLED
+          value: "false"
+        - name: RUNTIME_HTTP_ENABLED
+          value: "true"
+        image: registry.redhat.io/rhoai/odh-caikit-nlp-rhel9@sha256:827d152943483ede35dd03de3e6c915dbcf2320b521d5771d2af00a38fed5fe2
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - caikit_health_probe
+            - liveness
+          initialDelaySeconds: 5
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -m
+            - caikit_health_probe
+            - readiness
+          initialDelaySeconds: 5
+        startupProbe:
+          failureThreshold: 24
+          httpGet:
+            path: /health
+            port: 8080
+          periodSeconds: 30
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: caikit
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: Caikit is an AI toolkit that enables users to manage models through
+        a set of developer friendly APIs. It provides a consistent format for creating
+        and using AI models against a wide variety of data domains and tasks.
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: caikit-tgis-serving-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["generative"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime
+      template.openshift.io/documentation-url: https://github.com/opendatahub-io/caikit-tgis-serving
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy caikit-tgis-serving servingruntime with Red Hat Data Science KServe
+        for LLM model
+      template.openshift.io/support-url: https://access.redhat.com
+    creationTimestamp: "2025-10-21T18:28:03Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: caikit-tgis-serving-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912127"
+    uid: 89e46b1a-f590-47df-85c8-e64fd43d8f7c
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        openshift.io/display-name: Caikit TGIS ServingRuntime for KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: caikit-tgis-runtime
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: tgis
+        prometheus.io/path: /metrics
+        prometheus.io/port: "3000"
+      containers:
+      - args:
+        - --model-name=/mnt/models/artifacts/
+        command:
+        - text-generation-launcher
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: quay.io/modh/text-generation-inference@sha256:8419f73485c75b4eb0095d31879cc1a94e2be38a0ece08bc7923cef9cdd9444a
+        name: kserve-container
+      - env:
+        - name: RUNTIME_LOCAL_MODELS_DIR
+          value: /mnt/models
+        - name: HF_HOME
+          value: /tmp/hf_home
+        - name: RUNTIME_GRPC_ENABLED
+          value: "false"
+        - name: RUNTIME_HTTP_ENABLED
+          value: "true"
+        image: registry.redhat.io/rhoai/odh-caikit-tgis-serving-rhel9@sha256:fa56b43bd295ad77185e385735165bd4af1b8e2f78e2ee2498cacebcb00fab9c
+        name: transformer-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: caikit
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: Guardrails detector Hugging Face serving runtime for KServe
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: guardrails-detector-huggingface-serving-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["predictive"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime
+      template.openshift.io/documentation-url: https://github.com/trustyai-explainability/guardrails-detectors
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy guardrails-detector-huggingface-runtime with KServe in Red Hat Openshift
+        AI. The guardrails-detector-huggingface-runtime is a serving runtime for Hugging
+        Face models that are used to detect and mitigate certain types of risks in
+        text data, such as hateful speech. This runtime is intended to be compatible
+        with most Hugging Face AutoModelsForSequenceClassification models.
+      template.openshift.io/support-url: https://access.redhat.com
+    creationTimestamp: "2025-10-21T18:28:06Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: guardrails-detector-huggingface-serving-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912605"
+    uid: 1f69c7c2-1c5d-449d-b04c-753cce0f34ea
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        openshift.io/display-name: Hugging Face Detector ServingRuntime for KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: guardrails-detector-huggingface-runtime
+    spec:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - --workers=1
+        - --host=0.0.0.0
+        - --port=8000
+        - --log-config=/common/log_conf.yaml
+        command:
+        - uvicorn
+        - app:app
+        env:
+        - name: MODEL_DIR
+          value: /mnt/models
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: registry.redhat.io/rhoai/odh-guardrails-detector-huggingface-runtime-rhel9@sha256:873483f0775cf11e81510834d41bf33a6f3735e038f4ba3e1abd07154ca4b994
+        name: kserve-container
+        ports:
+        - containerPort: 8000
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: guardrails-detector-hf-runtime
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: Example OpenShift template for the Model Registry jobs/async-upload
+        going from S3 to OCI (KServe ModelCar)
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: jobs-async-upload-s3-to-oci-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      platform.opendatahub.io/instance.generation: "1"
+      platform.opendatahub.io/instance.name: default-modelregistry
+      platform.opendatahub.io/instance.uid: 9a9a762e-b957-4cbd-8a8a-9fda5b76b00d
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+    creationTimestamp: "2025-12-11T19:07:32Z"
+    labels:
+      app.kubernetes.io/part-of: model-registry-operator
+      app.opendatahub.io/model-registry-operator: "true"
+      component.opendatahub.io/name: model-registry-operator
+      control-plane: model-registry-operator
+      opendatahub.io/component: "true"
+      platform.opendatahub.io/part-of: modelregistry
+    name: jobs-async-upload-s3-to-oci-template
+    namespace: redhat-ods-applications
+    resourceVersion: "2232912120"
+    uid: c27916ef-2a2d-4f41-86eb-c2e2b2d367d2
+  objects:
+  - apiVersion: batch/v1
+    kind: Job
+    metadata:
+      annotations:
+        modelregistry.kubeflow.org/description: Asynchronous job for uploading models
+          to Model Registry
+      labels:
+        app.kubernetes.io/component: async-job
+        app.kubernetes.io/managed-by: kubectl
+        app.kubernetes.io/name: model-registry-async-job
+        app.kubernetes.io/part-of: model-registry
+        component: model-registry-job
+        modelregistry.kubeflow.org/job-type: async-upload
+        modelregistry.kubeflow.org/model-sync-model-artifact-id: ${MODEL_SYNC_MODEL_ARTIFACT_ID}
+        modelregistry.kubeflow.org/model-sync-model-id: ${MODEL_SYNC_MODEL_ID}
+        modelregistry.kubeflow.org/model-sync-model-version-id: ${MODEL_SYNC_MODEL_VERSION_ID}
+      name: my-async-upload-job
+    spec:
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: async-job
+            app.kubernetes.io/name: model-registry-async-job
+            component: model-registry-job
+            modelregistry.kubeflow.org/job-type: async-upload
+            modelregistry.kubeflow.org/model-sync-model-artifact-id: ${MODEL_SYNC_MODEL_ARTIFACT_ID}
+            modelregistry.kubeflow.org/model-sync-model-id: ${MODEL_SYNC_MODEL_ID}
+            modelregistry.kubeflow.org/model-sync-model-version-id: ${MODEL_SYNC_MODEL_VERSION_ID}
+        spec:
+          containers:
+          - env:
+            - name: MODEL_SYNC_REGISTRY_SERVER_ADDRESS
+              value: ${MODEL_SYNC_REGISTRY_SERVER_ADDRESS}
+            - name: MODEL_SYNC_REGISTRY_PORT
+              value: ${MODEL_SYNC_REGISTRY_PORT}
+            - name: MODEL_SYNC_REGISTRY_AUTHOR
+              value: ${MODEL_SYNC_REGISTRY_AUTHOR}
+            - name: MODEL_SYNC_MODEL_ID
+              value: ${MODEL_SYNC_MODEL_ID}
+            - name: MODEL_SYNC_MODEL_VERSION_ID
+              value: ${MODEL_SYNC_MODEL_VERSION_ID}
+            - name: MODEL_SYNC_MODEL_ARTIFACT_ID
+              value: ${MODEL_SYNC_MODEL_ARTIFACT_ID}
+            - name: MODEL_SYNC_SOURCE_S3_CREDENTIALS_PATH
+              value: /opt/creds/source
+            - name: MODEL_SYNC_SOURCE_AWS_KEY
+              value: ${MODEL_SYNC_SOURCE_AWS_KEY}
+            image: ${JOB_IMAGE}
+            name: async-upload
+            resources:
+              limits:
+                memory: 512Mi
+              requests:
+                cpu: 100m
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+              readOnlyRootFilesystem: false
+              seccompProfile:
+                type: RuntimeDefault
+            volumeMounts:
+            - mountPath: /opt/creds/source
+              name: source-credentials
+              readOnly: true
+            - mountPath: /opt/creds/destination
+              name: destination-credentials
+              readOnly: true
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+          volumes:
+          - name: source-credentials
+            secret:
+              secretName: ${SOURCE_CONNECTION}
+          - name: destination-credentials
+            secret:
+              secretName: ${DESTINATION_CONNECTION}
+  parameters:
+  - description: The container image for the Job
+    name: JOB_IMAGE
+    required: true
+    value: registry.redhat.io/rhoai/odh-model-registry-job-async-upload-rhel9@sha256:ada78abbd6c72c947e512edbb3760a83f4a86f8eedaf1a0dc3dd1ce6afd4a01f
+  - description: The RegisteredModel ID in the Model Registry
+    name: MODEL_SYNC_MODEL_ID
+    required: true
+  - description: The ModelVersion ID in the Model Registry
+    name: MODEL_SYNC_MODEL_VERSION_ID
+    required: true
+  - description: The ModelArtifact ID in the Model Registry
+    name: MODEL_SYNC_MODEL_ARTIFACT_ID
+    required: true
+  - description: The address of the Model Registry, ref. the MR py client documentation
+    name: MODEL_SYNC_REGISTRY_SERVER_ADDRESS
+    required: true
+  - description: The port of the Model Registry, ref. the MR py client documentation
+    name: MODEL_SYNC_REGISTRY_PORT
+    required: true
+  - description: The author to be set during API calls to Model Registry, ref. the
+      MR py client documentation
+    name: MODEL_SYNC_REGISTRY_AUTHOR
+    required: true
+    value: jobs-async-upload
+  - description: 'Name of the Connection resource for the Source (e.g.: S3, URI (''https://'',
+      ''hf://'', ''http://''))'
+    name: SOURCE_CONNECTION
+    required: true
+  - description: 'Name of the Connection resource for the Sink destination (e.g.:
+      OCI)'
+    name: DESTINATION_CONNECTION
+    required: true
+  - description: The path in the S3 bucket
+    name: MODEL_SYNC_SOURCE_AWS_KEY
+    required: true
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: OpenVino Model Serving Definition
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: kserve-ovms
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["predictive"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: kserve-ovms,servingruntime
+    creationTimestamp: "2025-10-21T18:28:04Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: kserve-ovms
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912135"
+    uid: 470c012a-0e58-4dc6-b4ab-7bd9cf2549e6
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        opendatahub.io/runtime-version: v2025.2.1
+        openshift.io/display-name: OpenVINO Model Server
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: kserve-ovms
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: ovms
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8888"
+      containers:
+      - args:
+        - --model_name={{.Name}}
+        - --port=8001
+        - --rest_port=8888
+        - --model_path=/mnt/models
+        - --file_system_poll_wait_seconds=0
+        - --grpc_bind_address=0.0.0.0
+        - --rest_bind_address=0.0.0.0
+        - --target_device=AUTO
+        - --metrics_enable
+        image: registry.redhat.io/rhoai/odh-openvino-model-server-rhel9@sha256:a5c1453deda40218c2b359585a40fb5db61c1f077f8504d9647d1112dfdd6bef
+        name: kserve-container
+        ports:
+        - containerPort: 8888
+          protocol: TCP
+      multiModel: false
+      protocolVersions:
+      - v2
+      - grpc-v2
+      supportedModelFormats:
+      - autoSelect: true
+        name: openvino_ir
+        version: opset13
+      - name: onnx
+        version: "1"
+      - autoSelect: true
+        name: tensorflow
+        version: "1"
+      - autoSelect: true
+        name: tensorflow
+        version: "2"
+      - autoSelect: true
+        name: paddle
+        version: "2"
+      - autoSelect: true
+        name: pytorch
+        version: "2"
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: OpenVino Model Serving Definition
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: ovms
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["predictive"]'
+      opendatahub.io/modelServingSupport: '["multi"]'
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: ovms,servingruntime
+    creationTimestamp: "2025-10-21T18:28:03Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: ovms
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912121"
+    uid: 7dc00a55-b8f9-4925-9ff0-f0e8c1edce34
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        opendatahub.io/runtime-version: v2025.2.1
+        openshift.io/display-name: OpenVINO Model Server
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: ovms
+    spec:
+      builtInAdapter:
+        env:
+        - name: OVMS_FORCE_TARGET_DEVICE
+          value: AUTO
+        memBufferBytes: 134217728
+        modelLoadingTimeoutMillis: 90000
+        runtimeManagementPort: 8888
+        serverType: ovms
+      containers:
+      - args:
+        - --port=8001
+        - --rest_port=8888
+        - --config_path=/models/model_config_list.json
+        - --file_system_poll_wait_seconds=0
+        - --grpc_bind_address=0.0.0.0
+        - --rest_bind_address=0.0.0.0
+        image: registry.redhat.io/rhoai/odh-openvino-model-server-rhel9@sha256:a5c1453deda40218c2b359585a40fb5db61c1f077f8504d9647d1112dfdd6bef
+        name: ovms
+        resources:
+          limits:
+            cpu: "0"
+            memory: 0Gi
+          requests:
+            cpu: "0"
+            memory: 0Gi
+      grpcDataEndpoint: port:8001
+      grpcEndpoint: port:8085
+      multiModel: true
+      protocolVersions:
+      - grpc-v1
+      replicas: 1
+      supportedModelFormats:
+      - autoSelect: true
+        name: openvino_ir
+        version: opset1
+      - autoSelect: true
+        name: onnx
+        version: "1"
+      - autoSelect: true
+        name: tensorflow
+        version: "2"
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/modelServingSupport: '["single"]'
+    creationTimestamp: "2026-03-20T19:57:31Z"
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: template-8ro6fl
+    namespace: redhat-ods-applications
+    resourceVersion: "2430523383"
+    uid: 8c69dbad-494d-48e0-9011-5b79ddd67a95
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/apiProtocol: REST
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        openshift.io/display-name: vLLM-Omni Qwen3-TTS
+      name: vllm-qwen3-tts-omni-runtime
+    spec:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8000"
+      containers:
+      - args:
+        - |
+          exec vllm serve /mnt/models --omni --task-type ${TASK_TYPE} \
+            --host 0.0.0.0 --port 8000 --served-model-name={{.Name}} \
+            --trust-remote-code --enforce-eager ${EXTRA_ARGS}
+        command:
+        - /bin/sh
+        - -c
+        env:
+        - name: TASK_TYPE
+          value: CustomVoice
+        - name: EXTRA_ARGS
+          value: ""
+        - name: HOME
+          value: /tmp
+        - name: HF_HOME
+          value: /tmp/hf_home
+        - name: NUMBA_CACHE_DIR
+          value: /tmp/numba_cache
+        - name: MPLCONFIGDIR
+          value: /tmp/matplotlib
+        image: vllm/vllm-omni:v0.17.0rc1
+        name: kserve-container
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        resources:
+          limits:
+            cpu: "8"
+            memory: 32Gi
+            nvidia.com/gpu: "1"
+          requests:
+            cpu: "4"
+            memory: 16Gi
+            nvidia.com/gpu: "1"
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: shm
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vllm-omni
+      volumes:
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 8Gi
+        name: shm
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/modelServingSupport: '["single"]'
+    creationTimestamp: "2025-05-27T17:28:22Z"
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: template-o1ph95
+    namespace: redhat-ods-applications
+    resourceVersion: "1014296216"
+    uid: 7397d315-c644-44db-9002-9070e8613fc1
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        openshift.io/display-name: vLLM CPU ServingRuntime for KServe (confirmed digest)
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: vllm-cpu-runtime-copy
+    spec:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - --port=8080
+        - --model=/mnt/models
+        - --served-model-name={{.Name}}
+        command:
+        - python
+        - -m
+        - vllm.entrypoints.openai.api_server
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: quay.io/modh/vllm@sha256:86a55afc24ca5ccc6580378e0f2c8a99e53efe461c2ae602e00e4291b45ab36d
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vLLM
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/modelServingSupport: '["single"]'
+    creationTimestamp: "2025-07-23T17:08:31Z"
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: template-q7gtmm
+    namespace: redhat-ods-applications
+    resourceVersion: "1280971999"
+    uid: a12e78ff-7df7-4339-a7f1-4f72616d3ad8
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/accelerator-name: ""
+        opendatahub.io/apiProtocol: REST
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        opendatahub.io/template-display-name: OpenVINO Model Server TrustyAI
+        opendatahub.io/template-name: kserve-ovms
+        openshift.io/display-name: ovms-1.x
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8888"
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: ovms-1.x
+    spec:
+      containers:
+      - args:
+        - --model_name={{.Name}}
+        - --port=8001
+        - --rest_port=8888
+        - --model_path=/mnt/models
+        - --file_system_poll_wait_seconds=0
+        - --grpc_bind_address=0.0.0.0
+        - --rest_bind_address=0.0.0.0
+        - --target_device=AUTO
+        - --metrics_enable
+        image: quay.io/opendatahub/openvino_model_server:stable-nightly-2024-08-04
+        name: kserve-container
+        ports:
+        - containerPort: 8888
+          protocol: TCP
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: shm
+      multiModel: false
+      protocolVersions:
+      - v2
+      - grpc-v2
+      supportedModelFormats:
+      - autoSelect: true
+        name: openvino_ir
+        version: opset13
+      - name: onnx
+        version: "1"
+      - autoSelect: true
+        name: tensorflow
+        version: "1"
+      - autoSelect: true
+        name: tensorflow
+        version: "2"
+      - autoSelect: true
+        name: paddle
+        version: "2"
+      - autoSelect: true
+        name: pytorch
+        version: "2"
+      volumes:
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 2Gi
+        name: shm
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["generative"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+    creationTimestamp: "2026-01-12T19:23:04Z"
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: template-r69zey
+    namespace: redhat-ods-applications
+    resourceVersion: "2094952751"
+    uid: 0a059474-ed19-421f-bcba-c97e90db1a33
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/apiProtocol: REST
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        opendatahub.io/runtime-version: v0.10.1.1
+        openshift.io/display-name: vLLM NVIDIA GPU ServingRuntime for KServe w/ Tracing
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: vllm-cuda-runtime-copy
+    spec:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - --port=8080
+        - --model=/mnt/models
+        - --served-model-name={{.Name}}
+        - --otlp-traces-endpoint=http://opentelemetry-collector.opentelemetry.svc.cluster.local:4318/v1/traces
+        - --collect-detailed-traces=all
+        command:
+        - sh
+        - -c
+        - |
+          pip install opentelemetry-api opentelemetry-sdk opentelemetry-exporter-otlp && \
+          python -m vllm.entrypoints.openai.api_server "$@"
+        - --
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        - name: OTEL_SERVICE_NAME
+          value: vllm-otel
+        - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+          value: http://opentelemetry-collector.opentelemetry.svc.cluster.local:4318/v1/traces
+        - name: OTEL_EXPORTER_OTLP_TRACES_PROTOCOL
+          value: http/protobuf
+        - name: OTEL_EXPORTER_OTLP_TRACES_INSECURE
+          value: "true"
+        image: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9@sha256:fb84fbf103bf450ef5b060fc5f21a9cf16b166dba207a3c50aa91bccd919d604
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vLLM
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/modelServingSupport: '["single"]'
+    creationTimestamp: "2026-01-28T16:50:05Z"
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: template-sf0hb4
+    namespace: redhat-ods-applications
+    resourceVersion: "2172933199"
+    uid: f09f0914-9f6f-4eb6-9fb2-48692dd5077a
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/apiProtocol: REST
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        openshift.io/display-name: (V100 Support) vLLM NVIDIA GPU ServingRuntime for
+          KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: vllm-cuda-runtime-v100
+    spec:
+      annotations:
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - --port=8080
+        - --model=/mnt/models
+        - --served-model-name={{.Name}}
+        command:
+        - python
+        - -m
+        - vllm.entrypoints.openai.api_server
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: quay.io/modh/vllm@sha256:79e1f24bba1d3e694f47f66ba9f8184e70310a10b77bf11c0febd0c926234950
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vLLM
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: vLLM is a high-throughput and memory-efficient inference and serving
+        engine for LLMs
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: vllm-cpu-runtime-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["generative"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/display-name: vLLM CPU (ppc64le/s390x) ServingRuntime for KServe
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime
+      template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy vLLM CPU ServingRuntime with KServe in Red Hat OpenShift AI (ppc64le/s390x
+        architectures only)
+    creationTimestamp: "2025-10-21T18:28:05Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: vllm-cpu-runtime-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912204"
+    uid: d1c3af44-5110-4ca0-a9d4-49757f44523e
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/runtime-version: v0.10.1.1
+        openshift.io/display-name: vLLM CPU (ppc64le/s390x) ServingRuntime for KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: vllm-cpu-runtime
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: vllm
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - --port=8080
+        - --model=/mnt/models
+        - --served-model-name={{.Name}}
+        command:
+        - python
+        - -m
+        - vllm.entrypoints.openai.api_server
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: registry.redhat.io/rhoai/odh-vllm-cpu-rhel9@sha256:73e4c86b759787f4587694a830f5ebc8d41b4af7ab9706afd6d656045116eb78
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vLLM
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: vLLM ServingRuntime with CUDA support (for NVIDIA GPUs)
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: vllm-cuda-runtime-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["generative"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/display-name: vLLM NVIDIA GPU ServingRuntime for KServe
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime
+      template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy vLLM NVIDIA GPU ServingRuntime with KServe in Red Hat OpenShift
+        AI
+    creationTimestamp: "2025-10-21T18:28:04Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: vllm-cuda-runtime-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912149"
+    uid: 90cff092-a9f6-4e71-a2ea-1a22b5ec9cbd
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        opendatahub.io/runtime-version: v0.10.1.1
+        openshift.io/display-name: vLLM NVIDIA GPU ServingRuntime for KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: vllm-cuda-runtime
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: vllm
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - --port=8080
+        - --model=/mnt/models
+        - --served-model-name={{.Name}}
+        command:
+        - python
+        - -m
+        - vllm.entrypoints.openai.api_server
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9@sha256:5b86924790aeb996a7e3b7f9f4c8a3a676a83cd1d7484ae584101722d362c69b
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vLLM
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: vLLM ServingRuntime to support Gaudi(for Habana AI processors)
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: vllm-gaudi-runtime-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["generative"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/display-name: vLLM Intel Gaudi Accelerator ServingRuntime for KServe
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime
+      template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy vLLM Intel Gaudi Accelerator ServingRuntime with KServe in Red Hat
+        OpenShift AI
+    creationTimestamp: "2025-10-21T18:28:05Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: vllm-gaudi-runtime-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912193"
+    uid: 60d3423c-2be3-409d-809c-795720f47968
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["habana.ai/gaudi"]'
+        opendatahub.io/runtime-version: v0.8.5
+        openshift.io/display-name: vLLM Intel Gaudi Accelerator ServingRuntime for
+          KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: vllm-gaudi-runtime
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: vllm
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      builtInAdapter:
+        modelLoadingTimeoutMillis: 90000
+      containers:
+      - args:
+        - --port=8080
+        - --model=/mnt/models
+        - --served-model-name={{.Name}}
+        command:
+        - python
+        - -m
+        - vllm.entrypoints.openai.api_server
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: registry.redhat.io/rhoai/odh-vllm-gaudi-rhel9@sha256:89f095a5578ce33700c3a0b488d80c217c845ae5a9f57a9ea7d8e8669b255f48
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: false
+        name: vLLM
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: vLLM is a high-throughput and memory-efficient inference and serving
+        engine for LLMs
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: vllm-multinode-runtime-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["generative"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/display-name: vLLM Multi-Node ServingRuntime for KServe
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime,multi-node
+      template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy vLLM Multi-Node ServingRuntime with KServe in Red Hat OpenShift
+        AI
+    creationTimestamp: "2025-10-21T18:28:04Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "false"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: vllm-multinode-runtime-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912162"
+    uid: 40c06215-adec-4ec2-93cc-3f501b04431c
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+        opendatahub.io/runtime-version: v0.10.1.1
+        openshift.io/display-name: vLLM Multi-Node ServingRuntime for KServe
+      labels:
+        opendatahub.io/dashboard: "false"
+      name: vllm-multinode-runtime
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: vllm
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - --served-model-name={{.Name}}
+        - --port=8080
+        command:
+        - bash
+        - -c
+        - "export MODEL_NAME=${MODEL_DIR}\nCMD=\"python3 -m vllm.entrypoints.openai.api_server
+          \\\n    --distributed-executor-backend ray \\\n    --model=${MODEL_NAME}
+          \\\n    --tensor-parallel-size=${TENSOR_PARALLEL_SIZE} \\\n    --pipeline-parallel-size=${PIPELINE_PARALLEL_SIZE}
+          $0 $@\"\necho \"*MultiNode VLLM Runtime Command*\"\necho \"$CMD\"\n\necho
+          \"\"\necho \"Ray Start\"\nray start --head --disable-usage-stats --include-dashboard
+          false \n# wait for other node to join\nuntil [[ $(ray status --address ${RAY_ADDRESS}
+          | grep -c node_) -eq ${PIPELINE_PARALLEL_SIZE} ]]; do\n  echo \"Waiting...\"\n
+          \ sleep 1\ndone\nray status --address ${RAY_ADDRESS}\n\nexec $CMD\n"
+        env:
+        - name: RAY_USE_TLS
+          value: "1"
+        - name: RAY_TLS_SERVER_CERT
+          value: /etc/ray/tls/tls.pem
+        - name: RAY_TLS_SERVER_KEY
+          value: /etc/ray/tls/tls.pem
+        - name: RAY_TLS_CA_CERT
+          value: /etc/ray/tls/ca.crt
+        - name: RAY_PORT
+          value: "6379"
+        - name: RAY_ADDRESS
+          value: 127.0.0.1:6379
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: VLLM_NO_USAGE_STATS
+          value: "1"
+        - name: HOME
+          value: /tmp
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9@sha256:5b86924790aeb996a7e3b7f9f4c8a3a676a83cd1d7484ae584101722d362c69b
+        livenessProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - "# Check if the registered ray nodes count is greater or the same than
+              PIPELINE_PARALLEL_SIZE\nregistered_node_count=$(ray status --address
+              ${RAY_ADDRESS} | grep -c node_)\nif [[ ! ${registered_node_count} -ge
+              \"${PIPELINE_PARALLEL_SIZE}\" ]]; then\n  echo \"Unhealthy - Registered
+              nodes count (${registered_node_count}) must not be less PIPELINE_PARALLEL_SIZE
+              (${PIPELINE_PARALLEL_SIZE}).\"\n  exit 1\nfi     \n\n# Check model health\nhealth_check=$(curl
+              -o /dev/null -s -w \"%{http_code}\\n\" http://localhost:8080/health)\nif
+              [[ ${health_check} != 200 ]]; then\n  echo \"Unhealthy - vLLM Runtime
+              Health Check failed.\" \n  exit 1\nfi\n"
+          failureThreshold: 2
+          periodSeconds: 5
+          successThreshold: 1
+          timeoutSeconds: 15
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        readinessProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - "# Check model health \nhealth_check=$(curl -o /dev/null -s -w \"%{http_code}\\n\"
+              http://localhost:8080/health)\nif [[ ${health_check} != 200 ]]; then\n
+              \ echo \"Unhealthy - vLLM Runtime Health Check failed.\" \n  exit 1\nfi\n"
+          failureThreshold: 2
+          periodSeconds: 5
+          successThreshold: 1
+          timeoutSeconds: 15
+        resources:
+          limits:
+            cpu: "16"
+            memory: 48Gi
+          requests:
+            cpu: "8"
+            memory: 24Gi
+        startupProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - "# This need when head node have issues and restarted.\n# It will wait
+              for new worker node.                     \nregistered_node_count=$(ray
+              status --address ${RAY_ADDRESS} | grep -c node_)\nif [[ ! ${registered_node_count}
+              -ge \"${PIPELINE_PARALLEL_SIZE}\" ]]; then\n  echo \"Unhealthy - Registered
+              nodes count (${registered_node_count}) must not be less PIPELINE_PARALLEL_SIZE
+              (${PIPELINE_PARALLEL_SIZE}).\"\n  exit 1\nfi\n\n# Double check to make
+              sure Model is ready to serve.\nfor i in 1 2; do                    \n
+              \ # Check model health\n  health_check=$(curl -o /dev/null -s -w \"%{http_code}\\n\"
+              http://localhost:8080/health)\n  if [[ ${health_check} != 200 ]]; then\n
+              \   echo \"Unhealthy - vLLM Runtime Health Check failed.\" \n    exit
+              1\n  fi\ndone\n"
+          failureThreshold: 40
+          initialDelaySeconds: 20
+          periodSeconds: 30
+          successThreshold: 1
+          timeoutSeconds: 30
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: shm
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vLLM
+        priority: 2
+      volumes:
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 12Gi
+        name: shm
+      workerSpec:
+        containers:
+        - command:
+          - bash
+          - -c
+          - |
+            export RAY_HEAD_ADDRESS="${HEAD_SVC}.${POD_NAMESPACE}.svc.cluster.local:6379"
+
+            SECONDS=0
+
+            while true; do
+              if (( SECONDS <= 240 )); then
+                if ray health-check --address "${RAY_HEAD_ADDRESS}" > /dev/null 2>&1; then
+                  echo "Global Control Service (GCS) is ready."
+                  break
+                fi
+                echo "$SECONDS seconds elapsed: Waiting for Global Control Service (GCS) to be ready."
+              else
+                if ray health-check --address "${RAY_HEAD_ADDRESS}"; then
+                  echo "Global Control Service (GCS) is ready. Any error messages above can be safely ignored."
+                  break
+                fi
+                echo "$SECONDS seconds elapsed: Still waiting for Global Control Service (GCS) to be ready."
+                echo "For troubleshooting, refer to the FAQ at https://docs.ray.io/en/master/cluster/kubernetes/troubleshooting/troubleshooting.html#kuberay-troubleshootin-guides"
+              fi
+
+              sleep 5
+            done
+
+            echo "Attempting to connect to Ray cluster at $RAY_HEAD_ADDRESS ..."
+            ray start --address="${RAY_HEAD_ADDRESS}" --block
+          env:
+          - name: RAY_USE_TLS
+            value: "1"
+          - name: RAY_TLS_SERVER_CERT
+            value: /etc/ray/tls/tls.pem
+          - name: RAY_TLS_SERVER_KEY
+            value: /etc/ray/tls/tls.pem
+          - name: RAY_TLS_CA_CERT
+            value: /etc/ray/tls/ca.crt
+          - name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: POD_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          image: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9@sha256:5b86924790aeb996a7e3b7f9f4c8a3a676a83cd1d7484ae584101722d362c69b
+          livenessProbe:
+            exec:
+              command:
+              - bash
+              - -c
+              - |
+                # Check if the registered nodes count matches PIPELINE_PARALLEL_SIZE
+                registered_node_count=$(ray status --address ${HEAD_SVC}.${POD_NAMESPACE}.svc.cluster.local:6379 | grep -c node_)
+                if [[ ! ${registered_node_count} -ge "${PIPELINE_PARALLEL_SIZE}" ]]; then
+                  echo "Unhealthy - Registered nodes count (${registered_node_count}) must not be less PIPELINE_PARALLEL_SIZE (${PIPELINE_PARALLEL_SIZE})."
+                  exit 1
+                fi
+            failureThreshold: 2
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 15
+          name: worker-container
+          resources:
+            limits:
+              cpu: "16"
+              memory: 48Gi
+            requests:
+              cpu: "8"
+              memory: 24Gi
+          startupProbe:
+            exec:
+              command:
+              - /bin/sh
+              - -c
+              - "registered_node_count=$(ray status --address ${HEAD_SVC}.${POD_NAMESPACE}.svc.cluster.local:6379
+                | grep -c node_)\nif [[ ! ${registered_node_count} -ge \"${PIPELINE_PARALLEL_SIZE}\"
+                ]]; then\n  echo \"Unhealthy - Registered nodes count (${registered_node_count})
+                must not be less PIPELINE_PARALLEL_SIZE (${PIPELINE_PARALLEL_SIZE}).\"\n
+                \ exit 1\nfi  \n\n# Double check to make sure Model is ready to serve.\nfor
+                i in 1 2; do\n  # Check model health\n  model_health_check=$(curl
+                -s ${HEAD_SVC}.${POD_NAMESPACE}.svc.cluster.local:8080/v1/models |
+                grep -q '\"object\":\"model\"' && echo true || echo false)\n  if [[
+                \"${model_health_check}\" == \"false\" ]]; then\n    echo \"Unhealthy
+                - vLLM Runtime Health Check failed.\"\n    exit 1\n  fi\n  sleep 10\ndone\n"
+            failureThreshold: 40
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 30
+          volumeMounts:
+          - mountPath: /dev/shm
+            name: shm
+        pipelineParallelSize: 2
+        tensorParallelSize: 1
+        volumes:
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 12Gi
+          name: shm
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: vLLM ServingRuntime to support ROCm (for AMD GPUs)
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: vllm-rocm-runtime-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["generative"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/display-name: vLLM AMD GPU ServingRuntime for KServe
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime
+      template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy vLLM AMD GPU ServingRuntime with KServe in Red Hat OpenShift AI
+    creationTimestamp: "2025-10-21T18:28:05Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: vllm-rocm-runtime-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912178"
+    uid: 52b04067-24ff-46ba-823a-48dbfd8dfc3b
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["amd.com/gpu"]'
+        opendatahub.io/runtime-version: v0.10.1.1
+        openshift.io/display-name: vLLM AMD GPU ServingRuntime for KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: vllm-rocm-runtime
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: vllm
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - --port=8080
+        - --model=/mnt/models
+        - --served-model-name={{.Name}}
+        command:
+        - python
+        - -m
+        - vllm.entrypoints.openai.api_server
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        image: registry.redhat.io/rhoai/odh-vllm-rocm-rhel9@sha256:0ad163a9f9974856a08a7f79f7516405446f4e737255df470c9cb7de858a5438
+        name: kserve-container
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vLLM
+- apiVersion: template.openshift.io/v1
+  kind: Template
+  metadata:
+    annotations:
+      description: vLLM ServingRuntime to support IBM Spyre
+      internal.config.kubernetes.io/previousKinds: Template
+      internal.config.kubernetes.io/previousNames: vllm-spyre-runtime-template
+      internal.config.kubernetes.io/previousNamespaces: opendatahub
+      opendatahub.io/apiProtocol: REST
+      opendatahub.io/model-type: '["generative"]'
+      opendatahub.io/modelServingSupport: '["single"]'
+      openshift.io/display-name: vLLM Spyre AI Accelerator ServingRuntime for KServe
+      openshift.io/provider-display-name: Red Hat, Inc.
+      platform.opendatahub.io/instance.generation: "3"
+      platform.opendatahub.io/instance.name: default-modelcontroller
+      platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+      platform.opendatahub.io/type: OpenShift AI Self-Managed
+      platform.opendatahub.io/version: 2.25.1
+      tags: rhods,rhoai,kserve,servingruntime
+      template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+      template.openshift.io/long-description: This template defines resources needed
+        to deploy vLLM Spyre AI Accelerator ServingRuntime with KServe in Red Hat
+        OpenShift AI
+    creationTimestamp: "2025-12-11T19:07:33Z"
+    labels:
+      app: odh-dashboard
+      app.kubernetes.io/part-of: odh-model-controller
+      app.opendatahub.io/odh-model-controller: "true"
+      opendatahub.io/dashboard: "true"
+      opendatahub.io/ootb: "true"
+      platform.opendatahub.io/part-of: modelcontroller
+    name: vllm-spyre-runtime-template
+    namespace: redhat-ods-applications
+    ownerReferences:
+    - apiVersion: components.platform.opendatahub.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: ModelController
+      name: default-modelcontroller
+      uid: e94d568a-478f-4a5f-96b9-96459b271844
+    resourceVersion: "2232912217"
+    uid: 0778c4c1-82f8-4d2c-a153-cc236fefe35f
+  objects:
+  - apiVersion: serving.kserve.io/v1alpha1
+    kind: ServingRuntime
+    metadata:
+      annotations:
+        opendatahub.io/recommended-accelerators: '["ibm.com/spyre_pf"]'
+        opendatahub.io/runtime-version: v0.10.1.1
+        openshift.io/display-name: vLLM Spyre AI Accelerator ServingRuntime for KServe
+      labels:
+        opendatahub.io/dashboard: "true"
+      name: vllm-spyre-runtime
+    spec:
+      annotations:
+        opendatahub.io/kserve-runtime: vllm
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+      containers:
+      - args:
+        - /mnt/models
+        - --port=8000
+        - --served-model-name={{.Name}}
+        env:
+        - name: HF_HOME
+          value: /tmp/hf_home
+        - name: FLEX_COMPUTE
+          value: SENTIENT
+        - name: FLEX_DEVICE
+          value: PF
+        - name: TOKENIZERS_PARALLELISM
+          value: "false"
+        - name: DTLOG_LEVEL
+          value: error
+        - name: TORCH_SENDNN_LOG
+          value: CRITICAL
+        - name: VLLM_SPYRE_WARMUP_BATCH_SIZES
+          value: "4"
+        - name: VLLM_SPYRE_WARMUP_PROMPT_LENS
+          value: "1024"
+        - name: VLLM_SPYRE_WARMUP_NEW_TOKENS
+          value: "256"
+        image: registry.redhat.io/rhaiis/vllm-spyre-rhel9@sha256:80ae3e435a5be2c1f117f36599103ab05357917dd6e37f0df6613cb3ac2c13ea
+        name: kserve-container
+        ports:
+        - containerPort: 8000
+          protocol: TCP
+      multiModel: false
+      supportedModelFormats:
+      - autoSelect: true
+        name: vLLM
+kind: List
+metadata:
+  resourceVersion: ""

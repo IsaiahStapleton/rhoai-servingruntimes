@@ -1,0 +1,67 @@
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  annotations:
+    opendatahub.io/accelerator-name: ""
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+    opendatahub.io/runtime-version: v0.10.1.1
+    opendatahub.io/serving-runtime-scope: global
+    opendatahub.io/template-display-name: vLLM NVIDIA GPU ServingRuntime for KServe
+      w/ Tracing
+    opendatahub.io/template-name: vllm-cuda-runtime-copy
+    openshift.io/display-name: granite-tracing
+  creationTimestamp: "2026-01-12T20:35:11Z"
+  generation: 1
+  labels:
+    opendatahub.io/dashboard: "true"
+  name: granite-tracing
+  namespace: ai-performance-profiling
+  resourceVersion: "2094959546"
+  uid: 025bbfc6-b259-46a2-8383-6802bfbaf3ff
+spec:
+  annotations:
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8080"
+  containers:
+  - args:
+    - --port=8080
+    - --model=/mnt/models
+    - --served-model-name={{.Name}}
+    - --otlp-traces-endpoint=http://opentelemetry-collector.opentelemetry.svc.cluster.local:4318/v1/traces
+    - --collect-detailed-traces=all
+    command:
+    - sh
+    - -c
+    - |
+      pip install opentelemetry-api opentelemetry-sdk opentelemetry-exporter-otlp && \
+      python -m vllm.entrypoints.openai.api_server "$@"
+    - --
+    env:
+    - name: HF_HOME
+      value: /tmp/hf_home
+    - name: OTEL_SERVICE_NAME
+      value: vllm-otel
+    - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+      value: http://opentelemetry-collector.opentelemetry.svc.cluster.local:4318/v1/traces
+    - name: OTEL_EXPORTER_OTLP_TRACES_PROTOCOL
+      value: http/protobuf
+    - name: OTEL_EXPORTER_OTLP_TRACES_INSECURE
+      value: "true"
+    image: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9@sha256:fb84fbf103bf450ef5b060fc5f21a9cf16b166dba207a3c50aa91bccd919d604
+    name: kserve-container
+    ports:
+    - containerPort: 8080
+      protocol: TCP
+    volumeMounts:
+    - mountPath: /dev/shm
+      name: shm
+  multiModel: false
+  supportedModelFormats:
+  - autoSelect: true
+    name: vLLM
+  volumes:
+  - emptyDir:
+      medium: Memory
+      sizeLimit: 2Gi
+    name: shm

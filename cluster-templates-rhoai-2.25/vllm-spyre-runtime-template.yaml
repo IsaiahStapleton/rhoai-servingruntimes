@@ -1,0 +1,91 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  annotations:
+    description: vLLM ServingRuntime to support IBM Spyre
+    internal.config.kubernetes.io/previousKinds: Template
+    internal.config.kubernetes.io/previousNames: vllm-spyre-runtime-template
+    internal.config.kubernetes.io/previousNamespaces: opendatahub
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["generative"]'
+    opendatahub.io/modelServingSupport: '["single"]'
+    openshift.io/display-name: vLLM Spyre AI Accelerator ServingRuntime for KServe
+    openshift.io/provider-display-name: Red Hat, Inc.
+    platform.opendatahub.io/instance.generation: "3"
+    platform.opendatahub.io/instance.name: default-modelcontroller
+    platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+    platform.opendatahub.io/type: OpenShift AI Self-Managed
+    platform.opendatahub.io/version: 2.25.1
+    tags: rhods,rhoai,kserve,servingruntime
+    template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+    template.openshift.io/long-description: This template defines resources needed
+      to deploy vLLM Spyre AI Accelerator ServingRuntime with KServe in Red Hat OpenShift
+      AI
+  creationTimestamp: "2025-12-11T19:07:33Z"
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-model-controller
+    app.opendatahub.io/odh-model-controller: "true"
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/ootb: "true"
+    platform.opendatahub.io/part-of: modelcontroller
+  name: vllm-spyre-runtime-template
+  namespace: redhat-ods-applications
+  ownerReferences:
+  - apiVersion: components.platform.opendatahub.io/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ModelController
+    name: default-modelcontroller
+    uid: e94d568a-478f-4a5f-96b9-96459b271844
+  resourceVersion: "2232912217"
+  uid: 0778c4c1-82f8-4d2c-a153-cc236fefe35f
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    annotations:
+      opendatahub.io/recommended-accelerators: '["ibm.com/spyre_pf"]'
+      opendatahub.io/runtime-version: v0.10.1.1
+      openshift.io/display-name: vLLM Spyre AI Accelerator ServingRuntime for KServe
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: vllm-spyre-runtime
+  spec:
+    annotations:
+      opendatahub.io/kserve-runtime: vllm
+      prometheus.io/path: /metrics
+      prometheus.io/port: "8080"
+    containers:
+    - args:
+      - /mnt/models
+      - --port=8000
+      - --served-model-name={{.Name}}
+      env:
+      - name: HF_HOME
+        value: /tmp/hf_home
+      - name: FLEX_COMPUTE
+        value: SENTIENT
+      - name: FLEX_DEVICE
+        value: PF
+      - name: TOKENIZERS_PARALLELISM
+        value: "false"
+      - name: DTLOG_LEVEL
+        value: error
+      - name: TORCH_SENDNN_LOG
+        value: CRITICAL
+      - name: VLLM_SPYRE_WARMUP_BATCH_SIZES
+        value: "4"
+      - name: VLLM_SPYRE_WARMUP_PROMPT_LENS
+        value: "1024"
+      - name: VLLM_SPYRE_WARMUP_NEW_TOKENS
+        value: "256"
+      image: registry.redhat.io/rhaiis/vllm-spyre-rhel9@sha256:80ae3e435a5be2c1f117f36599103ab05357917dd6e37f0df6613cb3ac2c13ea
+      name: kserve-container
+      ports:
+      - containerPort: 8000
+        protocol: TCP
+    multiModel: false
+    supportedModelFormats:
+    - autoSelect: true
+      name: vLLM

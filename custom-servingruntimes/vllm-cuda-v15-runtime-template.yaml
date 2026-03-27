@@ -1,0 +1,79 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  annotations:
+    description: vLLM ServingRuntime v0.15.0+ with CUDA support (for NVIDIA GPUs) - supports Qwen3-coder-next, DeepSeek-v3.2, Minimax-m2.5
+    internal.config.kubernetes.io/previousKinds: Template
+    internal.config.kubernetes.io/previousNames: vllm-cuda-v15-runtime-template
+    internal.config.kubernetes.io/previousNamespaces: opendatahub
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["generative"]'
+    opendatahub.io/modelServingSupport: '["single"]'
+    openshift.io/display-name: vLLM v0.15+ NVIDIA GPU ServingRuntime for KServe
+    openshift.io/provider-display-name: Red Hat, Inc.
+    platform.opendatahub.io/instance.generation: "3"
+    platform.opendatahub.io/instance.name: default-modelcontroller
+    platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+    platform.opendatahub.io/type: OpenShift AI Self-Managed
+    platform.opendatahub.io/version: 2.25.1
+    tags: rhods,rhoai,kserve,servingruntime,vllm-v15
+    template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+    template.openshift.io/long-description: This template defines resources needed
+      to deploy vLLM v0.15+ NVIDIA GPU ServingRuntime with KServe in Red Hat OpenShift AI.
+      Supports newer models like Qwen3-coder-next, DeepSeek-v3.2, and Minimax-m2.5.
+  creationTimestamp: "2025-10-21T18:28:04Z"
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-model-controller
+    app.opendatahub.io/odh-model-controller: "true"
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/ootb: "true"
+    platform.opendatahub.io/part-of: modelcontroller
+  name: vllm-cuda-v15-runtime-template
+  namespace: redhat-ods-applications
+  ownerReferences:
+  - apiVersion: components.platform.opendatahub.io/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ModelController
+    name: default-modelcontroller
+    uid: e94d568a-478f-4a5f-96b9-96459b271844
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    annotations:
+      opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+      opendatahub.io/runtime-version: v0.15.0
+      openshift.io/display-name: vLLM v0.15+ NVIDIA GPU ServingRuntime for KServe
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: vllm-cuda-v15-runtime
+  spec:
+    annotations:
+      opendatahub.io/kserve-runtime: vllm
+      prometheus.io/path: /metrics
+      prometheus.io/port: "8080"
+    containers:
+    - args:
+      - --port=8080
+      - --model=/mnt/models
+      - --served-model-name={{.Name}}
+      command:
+      - python
+      - -m
+      - vllm.entrypoints.openai.api_server
+      env:
+      - name: HF_HOME
+        value: /tmp/hf_home
+      # Using upstream vLLM image v0.15.0+ to support Qwen3-coder-next, DeepSeek-v3.2, and Minimax-m2.5
+      # Replace with Red Hat registry image when available: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9:v0.15.0
+      image: vllm/vllm-openai:v0.15.0
+      name: kserve-container
+      ports:
+      - containerPort: 8080
+        protocol: TCP
+    multiModel: false
+    supportedModelFormats:
+    - autoSelect: true
+      name: vLLM

@@ -1,0 +1,284 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  annotations:
+    description: vLLM is a high-throughput and memory-efficient inference and serving
+      engine for LLMs
+    internal.config.kubernetes.io/previousKinds: Template
+    internal.config.kubernetes.io/previousNames: vllm-multinode-runtime-template
+    internal.config.kubernetes.io/previousNamespaces: opendatahub
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["generative"]'
+    opendatahub.io/modelServingSupport: '["single"]'
+    openshift.io/display-name: vLLM Multi-Node ServingRuntime for KServe
+    openshift.io/provider-display-name: Red Hat, Inc.
+    platform.opendatahub.io/instance.generation: "3"
+    platform.opendatahub.io/instance.name: default-modelcontroller
+    platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+    platform.opendatahub.io/type: OpenShift AI Self-Managed
+    platform.opendatahub.io/version: 2.25.1
+    tags: rhods,rhoai,kserve,servingruntime,multi-node
+    template.openshift.io/documentation-url: https://github.com/opendatahub-io/vllm
+    template.openshift.io/long-description: This template defines resources needed
+      to deploy vLLM Multi-Node ServingRuntime with KServe in Red Hat OpenShift AI
+  creationTimestamp: "2025-10-21T18:28:04Z"
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-model-controller
+    app.opendatahub.io/odh-model-controller: "true"
+    opendatahub.io/dashboard: "false"
+    opendatahub.io/ootb: "true"
+    platform.opendatahub.io/part-of: modelcontroller
+  name: vllm-multinode-runtime-template
+  namespace: redhat-ods-applications
+  ownerReferences:
+  - apiVersion: components.platform.opendatahub.io/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ModelController
+    name: default-modelcontroller
+    uid: e94d568a-478f-4a5f-96b9-96459b271844
+  resourceVersion: "2232912162"
+  uid: 40c06215-adec-4ec2-93cc-3f501b04431c
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    annotations:
+      opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+      opendatahub.io/runtime-version: v0.10.1.1
+      openshift.io/display-name: vLLM Multi-Node ServingRuntime for KServe
+    labels:
+      opendatahub.io/dashboard: "false"
+    name: vllm-multinode-runtime
+  spec:
+    annotations:
+      opendatahub.io/kserve-runtime: vllm
+      prometheus.io/path: /metrics
+      prometheus.io/port: "8080"
+    containers:
+    - args:
+      - --served-model-name={{.Name}}
+      - --port=8080
+      command:
+      - bash
+      - -c
+      - "export MODEL_NAME=${MODEL_DIR}\nCMD=\"python3 -m vllm.entrypoints.openai.api_server
+        \\\n    --distributed-executor-backend ray \\\n    --model=${MODEL_NAME} \\\n
+        \   --tensor-parallel-size=${TENSOR_PARALLEL_SIZE} \\\n    --pipeline-parallel-size=${PIPELINE_PARALLEL_SIZE}
+        $0 $@\"\necho \"*MultiNode VLLM Runtime Command*\"\necho \"$CMD\"\n\necho
+        \"\"\necho \"Ray Start\"\nray start --head --disable-usage-stats --include-dashboard
+        false \n# wait for other node to join\nuntil [[ $(ray status --address ${RAY_ADDRESS}
+        | grep -c node_) -eq ${PIPELINE_PARALLEL_SIZE} ]]; do\n  echo \"Waiting...\"\n
+        \ sleep 1\ndone\nray status --address ${RAY_ADDRESS}\n\nexec $CMD\n"
+      env:
+      - name: RAY_USE_TLS
+        value: "1"
+      - name: RAY_TLS_SERVER_CERT
+        value: /etc/ray/tls/tls.pem
+      - name: RAY_TLS_SERVER_KEY
+        value: /etc/ray/tls/tls.pem
+      - name: RAY_TLS_CA_CERT
+        value: /etc/ray/tls/ca.crt
+      - name: RAY_PORT
+        value: "6379"
+      - name: RAY_ADDRESS
+        value: 127.0.0.1:6379
+      - name: POD_IP
+        valueFrom:
+          fieldRef:
+            fieldPath: status.podIP
+      - name: POD_NAMESPACE
+        valueFrom:
+          fieldRef:
+            fieldPath: metadata.namespace
+      - name: VLLM_NO_USAGE_STATS
+        value: "1"
+      - name: HOME
+        value: /tmp
+      - name: HF_HOME
+        value: /tmp/hf_home
+      image: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9@sha256:5b86924790aeb996a7e3b7f9f4c8a3a676a83cd1d7484ae584101722d362c69b
+      livenessProbe:
+        exec:
+          command:
+          - bash
+          - -c
+          - "# Check if the registered ray nodes count is greater or the same than
+            PIPELINE_PARALLEL_SIZE\nregistered_node_count=$(ray status --address ${RAY_ADDRESS}
+            | grep -c node_)\nif [[ ! ${registered_node_count} -ge \"${PIPELINE_PARALLEL_SIZE}\"
+            ]]; then\n  echo \"Unhealthy - Registered nodes count (${registered_node_count})
+            must not be less PIPELINE_PARALLEL_SIZE (${PIPELINE_PARALLEL_SIZE}).\"\n
+            \ exit 1\nfi     \n\n# Check model health\nhealth_check=$(curl -o /dev/null
+            -s -w \"%{http_code}\\n\" http://localhost:8080/health)\nif [[ ${health_check}
+            != 200 ]]; then\n  echo \"Unhealthy - vLLM Runtime Health Check failed.\"
+            \n  exit 1\nfi\n"
+        failureThreshold: 2
+        periodSeconds: 5
+        successThreshold: 1
+        timeoutSeconds: 15
+      name: kserve-container
+      ports:
+      - containerPort: 8080
+        name: http
+        protocol: TCP
+      readinessProbe:
+        exec:
+          command:
+          - bash
+          - -c
+          - "# Check model health \nhealth_check=$(curl -o /dev/null -s -w \"%{http_code}\\n\"
+            http://localhost:8080/health)\nif [[ ${health_check} != 200 ]]; then\n
+            \ echo \"Unhealthy - vLLM Runtime Health Check failed.\" \n  exit 1\nfi\n"
+        failureThreshold: 2
+        periodSeconds: 5
+        successThreshold: 1
+        timeoutSeconds: 15
+      resources:
+        limits:
+          cpu: "16"
+          memory: 48Gi
+        requests:
+          cpu: "8"
+          memory: 24Gi
+      startupProbe:
+        exec:
+          command:
+          - bash
+          - -c
+          - "# This need when head node have issues and restarted.\n# It will wait
+            for new worker node.                     \nregistered_node_count=$(ray
+            status --address ${RAY_ADDRESS} | grep -c node_)\nif [[ ! ${registered_node_count}
+            -ge \"${PIPELINE_PARALLEL_SIZE}\" ]]; then\n  echo \"Unhealthy - Registered
+            nodes count (${registered_node_count}) must not be less PIPELINE_PARALLEL_SIZE
+            (${PIPELINE_PARALLEL_SIZE}).\"\n  exit 1\nfi\n\n# Double check to make
+            sure Model is ready to serve.\nfor i in 1 2; do                    \n
+            \ # Check model health\n  health_check=$(curl -o /dev/null -s -w \"%{http_code}\\n\"
+            http://localhost:8080/health)\n  if [[ ${health_check} != 200 ]]; then\n
+            \   echo \"Unhealthy - vLLM Runtime Health Check failed.\" \n    exit
+            1\n  fi\ndone\n"
+        failureThreshold: 40
+        initialDelaySeconds: 20
+        periodSeconds: 30
+        successThreshold: 1
+        timeoutSeconds: 30
+      volumeMounts:
+      - mountPath: /dev/shm
+        name: shm
+    multiModel: false
+    supportedModelFormats:
+    - autoSelect: true
+      name: vLLM
+      priority: 2
+    volumes:
+    - emptyDir:
+        medium: Memory
+        sizeLimit: 12Gi
+      name: shm
+    workerSpec:
+      containers:
+      - command:
+        - bash
+        - -c
+        - |
+          export RAY_HEAD_ADDRESS="${HEAD_SVC}.${POD_NAMESPACE}.svc.cluster.local:6379"
+
+          SECONDS=0
+
+          while true; do
+            if (( SECONDS <= 240 )); then
+              if ray health-check --address "${RAY_HEAD_ADDRESS}" > /dev/null 2>&1; then
+                echo "Global Control Service (GCS) is ready."
+                break
+              fi
+              echo "$SECONDS seconds elapsed: Waiting for Global Control Service (GCS) to be ready."
+            else
+              if ray health-check --address "${RAY_HEAD_ADDRESS}"; then
+                echo "Global Control Service (GCS) is ready. Any error messages above can be safely ignored."
+                break
+              fi
+              echo "$SECONDS seconds elapsed: Still waiting for Global Control Service (GCS) to be ready."
+              echo "For troubleshooting, refer to the FAQ at https://docs.ray.io/en/master/cluster/kubernetes/troubleshooting/troubleshooting.html#kuberay-troubleshootin-guides"
+            fi
+
+            sleep 5
+          done
+
+          echo "Attempting to connect to Ray cluster at $RAY_HEAD_ADDRESS ..."
+          ray start --address="${RAY_HEAD_ADDRESS}" --block
+        env:
+        - name: RAY_USE_TLS
+          value: "1"
+        - name: RAY_TLS_SERVER_CERT
+          value: /etc/ray/tls/tls.pem
+        - name: RAY_TLS_SERVER_KEY
+          value: /etc/ray/tls/tls.pem
+        - name: RAY_TLS_CA_CERT
+          value: /etc/ray/tls/ca.crt
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        image: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9@sha256:5b86924790aeb996a7e3b7f9f4c8a3a676a83cd1d7484ae584101722d362c69b
+        livenessProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - |
+              # Check if the registered nodes count matches PIPELINE_PARALLEL_SIZE
+              registered_node_count=$(ray status --address ${HEAD_SVC}.${POD_NAMESPACE}.svc.cluster.local:6379 | grep -c node_)
+              if [[ ! ${registered_node_count} -ge "${PIPELINE_PARALLEL_SIZE}" ]]; then
+                echo "Unhealthy - Registered nodes count (${registered_node_count}) must not be less PIPELINE_PARALLEL_SIZE (${PIPELINE_PARALLEL_SIZE})."
+                exit 1
+              fi
+          failureThreshold: 2
+          periodSeconds: 5
+          successThreshold: 1
+          timeoutSeconds: 15
+        name: worker-container
+        resources:
+          limits:
+            cpu: "16"
+            memory: 48Gi
+          requests:
+            cpu: "8"
+            memory: 24Gi
+        startupProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - "registered_node_count=$(ray status --address ${HEAD_SVC}.${POD_NAMESPACE}.svc.cluster.local:6379
+              | grep -c node_)\nif [[ ! ${registered_node_count} -ge \"${PIPELINE_PARALLEL_SIZE}\"
+              ]]; then\n  echo \"Unhealthy - Registered nodes count (${registered_node_count})
+              must not be less PIPELINE_PARALLEL_SIZE (${PIPELINE_PARALLEL_SIZE}).\"\n
+              \ exit 1\nfi  \n\n# Double check to make sure Model is ready to serve.\nfor
+              i in 1 2; do\n  # Check model health\n  model_health_check=$(curl -s
+              ${HEAD_SVC}.${POD_NAMESPACE}.svc.cluster.local:8080/v1/models | grep
+              -q '\"object\":\"model\"' && echo true || echo false)\n  if [[ \"${model_health_check}\"
+              == \"false\" ]]; then\n    echo \"Unhealthy - vLLM Runtime Health Check
+              failed.\"\n    exit 1\n  fi\n  sleep 10\ndone\n"
+          failureThreshold: 40
+          initialDelaySeconds: 20
+          periodSeconds: 30
+          successThreshold: 1
+          timeoutSeconds: 30
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: shm
+      pipelineParallelSize: 2
+      tensorParallelSize: 1
+      volumes:
+      - emptyDir:
+          medium: Memory
+          sizeLimit: 12Gi
+        name: shm

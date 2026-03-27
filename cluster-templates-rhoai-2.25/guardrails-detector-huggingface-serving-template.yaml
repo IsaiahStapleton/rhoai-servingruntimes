@@ -1,0 +1,82 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  annotations:
+    description: Guardrails detector Hugging Face serving runtime for KServe
+    internal.config.kubernetes.io/previousKinds: Template
+    internal.config.kubernetes.io/previousNames: guardrails-detector-huggingface-serving-template
+    internal.config.kubernetes.io/previousNamespaces: opendatahub
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["predictive"]'
+    opendatahub.io/modelServingSupport: '["single"]'
+    openshift.io/provider-display-name: Red Hat, Inc.
+    platform.opendatahub.io/instance.generation: "3"
+    platform.opendatahub.io/instance.name: default-modelcontroller
+    platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+    platform.opendatahub.io/type: OpenShift AI Self-Managed
+    platform.opendatahub.io/version: 2.25.1
+    tags: rhods,rhoai,kserve,servingruntime
+    template.openshift.io/documentation-url: https://github.com/trustyai-explainability/guardrails-detectors
+    template.openshift.io/long-description: This template defines resources needed
+      to deploy guardrails-detector-huggingface-runtime with KServe in Red Hat Openshift
+      AI. The guardrails-detector-huggingface-runtime is a serving runtime for Hugging
+      Face models that are used to detect and mitigate certain types of risks in text
+      data, such as hateful speech. This runtime is intended to be compatible with
+      most Hugging Face AutoModelsForSequenceClassification models.
+    template.openshift.io/support-url: https://access.redhat.com
+  creationTimestamp: "2025-10-21T18:28:06Z"
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-model-controller
+    app.opendatahub.io/odh-model-controller: "true"
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/ootb: "true"
+    platform.opendatahub.io/part-of: modelcontroller
+  name: guardrails-detector-huggingface-serving-template
+  namespace: redhat-ods-applications
+  ownerReferences:
+  - apiVersion: components.platform.opendatahub.io/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ModelController
+    name: default-modelcontroller
+    uid: e94d568a-478f-4a5f-96b9-96459b271844
+  resourceVersion: "2232912605"
+  uid: 1f69c7c2-1c5d-449d-b04c-753cce0f34ea
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    annotations:
+      opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+      openshift.io/display-name: Hugging Face Detector ServingRuntime for KServe
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: guardrails-detector-huggingface-runtime
+  spec:
+    annotations:
+      prometheus.io/path: /metrics
+      prometheus.io/port: "8080"
+    containers:
+    - args:
+      - --workers=1
+      - --host=0.0.0.0
+      - --port=8000
+      - --log-config=/common/log_conf.yaml
+      command:
+      - uvicorn
+      - app:app
+      env:
+      - name: MODEL_DIR
+        value: /mnt/models
+      - name: HF_HOME
+        value: /tmp/hf_home
+      image: registry.redhat.io/rhoai/odh-guardrails-detector-huggingface-runtime-rhel9@sha256:873483f0775cf11e81510834d41bf33a6f3735e038f4ba3e1abd07154ca4b994
+      name: kserve-container
+      ports:
+      - containerPort: 8000
+        protocol: TCP
+    multiModel: false
+    supportedModelFormats:
+    - autoSelect: true
+      name: guardrails-detector-hf-runtime

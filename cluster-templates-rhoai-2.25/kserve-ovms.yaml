@@ -1,0 +1,90 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  annotations:
+    description: OpenVino Model Serving Definition
+    internal.config.kubernetes.io/previousKinds: Template
+    internal.config.kubernetes.io/previousNames: kserve-ovms
+    internal.config.kubernetes.io/previousNamespaces: opendatahub
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/model-type: '["predictive"]'
+    opendatahub.io/modelServingSupport: '["single"]'
+    platform.opendatahub.io/instance.generation: "3"
+    platform.opendatahub.io/instance.name: default-modelcontroller
+    platform.opendatahub.io/instance.uid: e94d568a-478f-4a5f-96b9-96459b271844
+    platform.opendatahub.io/type: OpenShift AI Self-Managed
+    platform.opendatahub.io/version: 2.25.1
+    tags: kserve-ovms,servingruntime
+  creationTimestamp: "2025-10-21T18:28:04Z"
+  labels:
+    app: odh-dashboard
+    app.kubernetes.io/part-of: odh-model-controller
+    app.opendatahub.io/odh-model-controller: "true"
+    opendatahub.io/dashboard: "true"
+    opendatahub.io/ootb: "true"
+    platform.opendatahub.io/part-of: modelcontroller
+  name: kserve-ovms
+  namespace: redhat-ods-applications
+  ownerReferences:
+  - apiVersion: components.platform.opendatahub.io/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: ModelController
+    name: default-modelcontroller
+    uid: e94d568a-478f-4a5f-96b9-96459b271844
+  resourceVersion: "2232912135"
+  uid: 470c012a-0e58-4dc6-b4ab-7bd9cf2549e6
+objects:
+- apiVersion: serving.kserve.io/v1alpha1
+  kind: ServingRuntime
+  metadata:
+    annotations:
+      opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+      opendatahub.io/runtime-version: v2025.2.1
+      openshift.io/display-name: OpenVINO Model Server
+    labels:
+      opendatahub.io/dashboard: "true"
+    name: kserve-ovms
+  spec:
+    annotations:
+      opendatahub.io/kserve-runtime: ovms
+      prometheus.io/path: /metrics
+      prometheus.io/port: "8888"
+    containers:
+    - args:
+      - --model_name={{.Name}}
+      - --port=8001
+      - --rest_port=8888
+      - --model_path=/mnt/models
+      - --file_system_poll_wait_seconds=0
+      - --grpc_bind_address=0.0.0.0
+      - --rest_bind_address=0.0.0.0
+      - --target_device=AUTO
+      - --metrics_enable
+      image: registry.redhat.io/rhoai/odh-openvino-model-server-rhel9@sha256:a5c1453deda40218c2b359585a40fb5db61c1f077f8504d9647d1112dfdd6bef
+      name: kserve-container
+      ports:
+      - containerPort: 8888
+        protocol: TCP
+    multiModel: false
+    protocolVersions:
+    - v2
+    - grpc-v2
+    supportedModelFormats:
+    - autoSelect: true
+      name: openvino_ir
+      version: opset13
+    - name: onnx
+      version: "1"
+    - autoSelect: true
+      name: tensorflow
+      version: "1"
+    - autoSelect: true
+      name: tensorflow
+      version: "2"
+    - autoSelect: true
+      name: paddle
+      version: "2"
+    - autoSelect: true
+      name: pytorch
+      version: "2"

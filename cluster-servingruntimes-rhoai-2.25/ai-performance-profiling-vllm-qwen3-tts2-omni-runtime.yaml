@@ -1,0 +1,64 @@
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"serving.kserve.io/v1alpha1","kind":"ServingRuntime","metadata":{"annotations":{"opendatahub.io/apiProtocol":"REST","opendatahub.io/recommended-accelerators":"[\"nvidia.com/gpu\"]","openshift.io/display-name":"vLLM-Omni Qwen3-TTS-12Hz-1.7B-CustomVoice"},"name":"vllm-qwen3-tts2-omni-runtime","namespace":"ai-performance-profiling"},"spec":{"annotations":{"prometheus.io/path":"/metrics","prometheus.io/port":"8000"},"containers":[{"args":["mkdir -p /tmp/Qwen \u0026\u0026 ln -sf /mnt/models /tmp/Qwen/${HF_MODEL_NAME} \u0026\u0026 exec vllm serve /tmp/Qwen/${HF_MODEL_NAME} --omni --host 0.0.0.0 --port 8000 --served-model-name={{.Name}} --trust-remote-code --enforce-eager\n"],"command":["/bin/sh","-c"],"env":[{"name":"HF_MODEL_NAME","value":"Qwen3-TTS-12Hz-1.7B-CustomVoice"},{"name":"HOME","value":"/tmp"},{"name":"HF_HOME","value":"/tmp/hf_home"},{"name":"NUMBA_CACHE_DIR","value":"/tmp/numba_cache"},{"name":"MPLCONFIGDIR","value":"/tmp/matplotlib"}],"image":"vllm/vllm-omni:v0.14.0","name":"kserve-container","ports":[{"containerPort":8000,"name":"http","protocol":"TCP"}],"resources":{"limits":{"cpu":"8","memory":"32Gi","nvidia.com/gpu":"1"},"requests":{"cpu":"4","memory":"16Gi","nvidia.com/gpu":"1"}},"volumeMounts":[{"mountPath":"/dev/shm","name":"shm"}]}],"multiModel":false,"supportedModelFormats":[{"autoSelect":true,"name":"vllm-omni"}],"volumes":[{"emptyDir":{"medium":"Memory","sizeLimit":"8Gi"},"name":"shm"}]}}
+    opendatahub.io/apiProtocol: REST
+    opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
+    openshift.io/display-name: vLLM-Omni Qwen3-TTS-12Hz-1.7B-CustomVoice
+  creationTimestamp: "2026-03-20T20:49:39Z"
+  generation: 1
+  name: vllm-qwen3-tts2-omni-runtime
+  namespace: ai-performance-profiling
+  resourceVersion: "2430673743"
+  uid: a75aaccc-f4ac-411e-a2da-eccbc5320253
+spec:
+  annotations:
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8000"
+  containers:
+  - args:
+    - |
+      mkdir -p /tmp/Qwen && ln -sf /mnt/models /tmp/Qwen/${HF_MODEL_NAME} && exec vllm serve /tmp/Qwen/${HF_MODEL_NAME} --omni --host 0.0.0.0 --port 8000 --served-model-name={{.Name}} --trust-remote-code --enforce-eager
+    command:
+    - /bin/sh
+    - -c
+    env:
+    - name: HF_MODEL_NAME
+      value: Qwen3-TTS-12Hz-1.7B-CustomVoice
+    - name: HOME
+      value: /tmp
+    - name: HF_HOME
+      value: /tmp/hf_home
+    - name: NUMBA_CACHE_DIR
+      value: /tmp/numba_cache
+    - name: MPLCONFIGDIR
+      value: /tmp/matplotlib
+    image: vllm/vllm-omni:v0.14.0
+    name: kserve-container
+    ports:
+    - containerPort: 8000
+      name: http
+      protocol: TCP
+    resources:
+      limits:
+        cpu: "8"
+        memory: 32Gi
+        nvidia.com/gpu: "1"
+      requests:
+        cpu: "4"
+        memory: 16Gi
+        nvidia.com/gpu: "1"
+    volumeMounts:
+    - mountPath: /dev/shm
+      name: shm
+  multiModel: false
+  supportedModelFormats:
+  - autoSelect: true
+    name: vllm-omni
+  volumes:
+  - emptyDir:
+      medium: Memory
+      sizeLimit: 8Gi
+    name: shm
