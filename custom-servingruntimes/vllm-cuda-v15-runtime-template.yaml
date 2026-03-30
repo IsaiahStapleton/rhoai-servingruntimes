@@ -60,12 +60,22 @@ objects:
       - --model=/mnt/models
       - --served-model-name={{.Name}}
       command:
-      - python
+      - python3
       - -m
       - vllm.entrypoints.openai.api_server
       env:
+      - name: HOME
+        value: /tmp
       - name: HF_HOME
         value: /tmp/hf_home
+      - name: XDG_CACHE_HOME
+        value: /tmp/.cache
+      - name: XDG_CONFIG_HOME
+        value: /tmp/.config
+      - name: FLASHINFER_WORKSPACE_DIR
+        value: /tmp/flashinfer_workspace
+      - name: VLLM_USAGE_STATS
+        value: "0"
       # Using upstream vLLM image v0.15.0+ to support Qwen3-coder-next, DeepSeek-v3.2, and Minimax-m2.5
       # Replace with Red Hat registry image when available: registry.redhat.io/rhoai/odh-vllm-cuda-rhel9:v0.15.0
       image: vllm/vllm-openai:v0.15.0

@@ -5,12 +5,13 @@ metadata:
     opendatahub.io/dashboard: 'true'
     opendatahub.io/ootb: 'true'
   annotations:
-    description: vLLM-Omni is a serving runtime for Qwen3-TTS multimodal models
-    openshift.io/display-name: vLLM-Omni ServingRuntime for KServe
+    description: vLLM-Omni v0.18.0 serving runtime for Qwen3-TTS multimodal models with task-type support
+    openshift.io/display-name: vLLM-Omni Qwen3-TTS
     openshift.io/provider-display-name: Red Hat, Inc.
     tags: rhods,rhoai,kserve,servingruntime,vllm,omni
+    opendatahub.io/runtime-version: v0.18.0
     template.openshift.io/documentation-url: https://github.com/vllm-project/vllm
-    template.openshift.io/long-description: This template defines resources needed to deploy vLLM-Omni ServingRuntime with KServe for Qwen3-TTS models in Red Hat OpenShift AI
+    template.openshift.io/long-description: This template defines resources needed to deploy vLLM-Omni v0.18.0 ServingRuntime with KServe for Qwen3-TTS models in Red Hat OpenShift AI.
     opendatahub.io/modelServingSupport: '["single"]'
     opendatahub.io/apiProtocol: 'REST'
     opendatahub.io/model-type: '["generative"]'
@@ -21,14 +22,13 @@ objects:
     metadata:
       name: vllm-qwen3-tts-omni-runtime
       annotations:
-        openshift.io/display-name: vLLM-Omni ServingRuntime for KServe
+        openshift.io/display-name: vLLM-Omni Qwen3-TTS
         opendatahub.io/recommended-accelerators: '["nvidia.com/gpu"]'
-        opendatahub.io/runtime-version: 'v0.14.0'
+        opendatahub.io/apiProtocol: REST
       labels:
         opendatahub.io/dashboard: 'true'
     spec:
       annotations:
-        opendatahub.io/kserve-runtime: 'vllm-omni'
         prometheus.io/path: /metrics
         prometheus.io/port: "8000"
       multiModel: false
@@ -37,16 +37,20 @@ objects:
           autoSelect: true
       containers:
         - name: kserve-container
-          image: vllm/vllm-omni:v0.14.0
+          image: vllm/vllm-omni:v0.18.0
           command:
             - /bin/sh
             - -c
           args:
             - |
-              mkdir -p /tmp/Qwen && ln -sf /mnt/models /tmp/Qwen/${HF_MODEL_NAME} && exec vllm serve /tmp/Qwen/${HF_MODEL_NAME} --omni --host 0.0.0.0 --port 8000 --served-model-name={{.Name}} --trust-remote-code --enforce-eager
+              exec vllm serve /mnt/models --omni --task-type ${TASK_TYPE} \
+                --host 0.0.0.0 --port 8000 --served-model-name={{.Name}} \
+                --trust-remote-code --enforce-eager ${EXTRA_ARGS}
           env:
-            - name: HF_MODEL_NAME
-              value: Qwen3-TTS-12Hz-1.7B-CustomVoice
+            - name: TASK_TYPE
+              value: CustomVoice
+            - name: EXTRA_ARGS
+              value: ""
             - name: HOME
               value: /tmp
             - name: HF_HOME
